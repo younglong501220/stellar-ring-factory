@@ -22,8 +22,8 @@ export const ArchitectureExplanationModal: React.FC<ArchitectureExplanationModal
           <div className="flex items-center gap-3">
             <BookOpen className="w-5 h-5 text-[#00f0ff]" />
             <div>
-              <h2 className="text-base font-semibold text-white">《戴森球計劃》底層架構解析文檔</h2>
-              <p className="text-xs text-[#8b949e]">3 大計算機科學演算法復刻原理</p>
+              <h2 className="text-base font-semibold text-white">《星環工廠》底層架構解析文檔</h2>
+              <p className="text-xs text-[#8b949e]">3 大計算機科學演算法原理</p>
             </div>
           </div>
           <button

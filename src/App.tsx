@@ -384,7 +384,7 @@ export default function App() {
         <div className="flex items-center gap-2">
           <span className="font-tech text-base md:text-lg font-bold tracking-wider text-white flex items-center gap-2">
             <Orbit className="w-5 h-5 text-[#00f0ff] animate-spin" style={{ animationDuration: '24s' }} />
-            <span>DYSON SPHERE PROGRAM</span>
+            <span>STELLAR RING FACTORY</span>
             <span className="text-[11px] font-mono text-[#58a6ff] font-normal hidden sm:inline">
               / 核心架構模擬器
             </span>

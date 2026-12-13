@@ -1,7 +1,5 @@
 {
-  "name": "Dyson Sphere Program Engine & Spherical Grid Simulator",
-  "description": "High-performance simulation of Dyson Sphere Program's core architecture: Spherical Ring-Banded Grid with fault lines, DOD continuous memory conveyor belt engine, and interstellar logistics dispatcher.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "星環工廠 Stellar Ring Factory",
+  "description": "原創太空工廠模擬：球面網格行星建造、物流與產線、星際軌道與戴森結構發電。",
+  "requestFramePermissions": []
 }
-
