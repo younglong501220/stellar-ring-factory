@@ -17,7 +17,18 @@ import { LogisticsDispatchModal } from './components/hud/LogisticsDispatchModal'
 import { ArchitectureExplanationModal } from './components/hud/ArchitectureExplanationModal';
 import { PowerDataPoint } from './components/hud/PowerTelemetryChart';
 
-import { Orbit, Globe, Layers, Sun, Volume2, VolumeX, Radar, BookOpen, Sparkles } from 'lucide-react';
+import { Orbit, Globe, Layers, Sun, Volume2, VolumeX, Radar, BookOpen, Sparkles, RotateCcw } from 'lucide-react';
+import { readSave, writeSave, clearSave, startAutoSave, showSaveToast } from './saveGame';
+
+// 本機存檔：建築、星球物流倉儲、傳送帶（含帶上的貨物）、戴森雲／殼、星際運輸船
+const SAVE_KEY = 'stellar-ring-factory-save-v1';
+let savingDisabled = false;
+const bytesToB64 = (u8: Uint8Array) => {
+  let bin = '';
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+  return btoa(bin);
+};
+const b64ToBytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 
 const INITIAL_PLANETS: Record<PlanetId, PlanetData> = {
   'planet-foundry': {
@@ -140,6 +151,26 @@ export default function App() {
     const beltNet = beltNetworkRef.current;
     beltNet.clear();
 
+    // 有存檔就還原，不建立預設工廠
+    const saved = readSave<any>(SAVE_KEY);
+    if (saved && saved.v === 1 && Array.isArray(saved.buildings)) {
+      try {
+        setPlacedBuildings(saved.buildings);
+        planetsRef.current = saved.planets;
+        setPlanets({ ...saved.planets });
+        beltNet.beltConnections = saved.belts.connections;
+        beltNet.activeBelts = saved.belts.connections.length;
+        beltNet.beltConnections.forEach((c: { beltId: number; speed: number }) => { beltNet.beltSpeedBuffer[c.beltId] = c.speed; });
+        beltNet.beltItemBuffer.set(b64ToBytes(saved.belts.items).subarray(0, beltNet.beltItemBuffer.length));
+        Object.assign(dysonEngineRef.current, saved.dyson);
+        Object.assign(dispatcherRef.current, saved.dispatcher);
+        showSaveToast('已讀取上次的工廠進度');
+        return;
+      } catch {
+        beltNet.clear();
+      }
+    }
+
     const buildings: PlacedBuilding[] = [];
     const bandsCount = gridSystemRef.current.bands.length;
     const equatorBand = Math.floor(bandsCount / 2);
@@ -224,6 +255,34 @@ export default function App() {
   useEffect(() => {
     initDefaultFactory();
   }, [initDefaultFactory]);
+
+  // 自動存檔：每 10 秒、切到背景或關閉分頁時
+  const placedBuildingsRef = useRef(placedBuildings);
+  placedBuildingsRef.current = placedBuildings;
+  useEffect(() => startAutoSave(() => {
+    if (savingDisabled) return;
+    const belt = beltNetworkRef.current;
+    const dy = dysonEngineRef.current;
+    const ds = dispatcherRef.current;
+    writeSave(SAVE_KEY, {
+      v: 1,
+      buildings: placedBuildingsRef.current,
+      planets: planetsRef.current,
+      belts: {
+        connections: belt.beltConnections,
+        items: bytesToB64(belt.beltItemBuffer.subarray(0, belt.activeBelts * belt.slotsPerBelt)),
+      },
+      dyson: { rings: dy.rings, nodes: dy.nodes, sails: dy.sails, shellCoverageRatio: dy.shellCoverageRatio, isSwarmActive: dy.isSwarmActive },
+      dispatcher: { vessels: ds.vessels, dispatchLogs: ds.dispatchLogs, totalDispatchedTrips: ds.totalDispatchedTrips, totalCargoTransported: ds.totalCargoTransported },
+    });
+  }, 10000), []);
+
+  const handleNewGame = () => {
+    if (!window.confirm('確定要重新開始嗎？目前的工廠、傳送帶與戴森球進度都會清除。')) return;
+    savingDisabled = true;
+    clearSave(SAVE_KEY);
+    window.location.reload();
+  };
 
   // Main simulation tick loop
   useEffect(() => {
@@ -475,6 +534,14 @@ export default function App() {
           >
             <BookOpen className="w-3.5 h-3.5" />
             <span className="hidden md:inline">演算法解密</span>
+          </button>
+
+          <button
+            onClick={handleNewGame}
+            className="p-2 bg-[#111827] border border-[#1e293b] hover:bg-[#161f30] text-[#8b949e] hover:text-white rounded-lg transition-colors"
+            title="重新開始（清除存檔）"
+          >
+            <RotateCcw className="w-4 h-4" />
           </button>
 
           <button
